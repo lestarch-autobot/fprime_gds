@@ -20,6 +20,7 @@ module FprimeGds {
 
   topology GdsBridge {
     import ComCcsdsNoRouter.Subtopology
+    import CfsTlmFraming.Deframing
 
   # ----------------------------------------------------------------------
   # Instances used in the topology
@@ -44,9 +45,12 @@ module FprimeGds {
       ComCcsdsNoRouter.tcDeframer.dataOut -> cfsBridge.dataIn
       cfsBridge.dataReturnOut -> ComCcsdsNoRouter.tcDeframer.dataReturnIn
 
-      # Downlink: complete space packets from the cFS software bus are wrapped in TM frames
-      cfsBridge.dataOut -> ComCcsdsNoRouter.framer.dataIn
-      ComCcsdsNoRouter.framer.dataReturnOut -> cfsBridge.dataReturnIn
+      # Downlink: cFS telemetry packets from the software bus are stripped of their cFS
+      # telemetry secondary header, then wrapped in TM frames for the F Prime GDS
+      cfsBridge.dataOut -> CfsTlmFraming.Deframing.dataIn
+      CfsTlmFraming.Deframing.dataReturnOut -> cfsBridge.dataReturnIn
+      CfsTlmFraming.Deframing.dataOut -> ComCcsdsNoRouter.framer.dataIn
+      ComCcsdsNoRouter.framer.dataReturnOut -> CfsTlmFraming.Deframing.dataReturnIn
       ComCcsdsNoRouter.framer.comStatusOut -> cfsBridge.comStatusIn
     }
 
